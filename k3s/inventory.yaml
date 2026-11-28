@@ -1,0 +1,105 @@
+# Inventory: stock de bilhetes de cada evento. O Order reserva aqui antes de cobrar (passo 1 da Saga)
+# e liberta os bilhetes se o pagamento falhar (compensação).
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  namespace: grupo08
+  labels:
+    app: inventory
+spec:
+  # Uma réplica com um só processo: um só escritor no SQLite (as 3 réplicas só chegam com o Raft)
+  replicas: 1
+  # Recreate: o pod antigo para antes de o novo arrancar, para nunca haver dois a escrever no mesmo
+  # ficheiro SQLite (no cluster global o disco é NFS). Nesses segundos o Order responde 503 e liberta
+  # "por segurança" as reservas que ficaram sem resposta.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: inventory
+  template:
+    metadata:
+      labels:
+        app: inventory
+    spec:
+      enableServiceLinks: false
+      # Regras "restricted" do cluster global (Pod Security): sem root, sem privilégios.
+      # runAsUser é obrigatório porque o Dockerfile define o utilizador pelo nome (appuser, uid 10001).
+      # fsGroup: o disco passa a pertencer ao grupo 10001, para o appuser poder criar o inventory.db.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: inventory
+          # A pipeline de CD (.github/workflows/cd.yml) muda esta tag para o SHA do commit.
+          image: ghcr.io/joaopsvieira/ticketmei-inventory:1456b9d3fcebeba6e36a66b59e762f488b68f7ae
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: INVENTORY_DB_PATH
+              value: /app/data/inventory.db
+            - name: WEB_CONCURRENCY
+              value: "1"
+            # No global usa-se DELETE (o WAL fica só no cluster local)
+            - name: SQLITE_JOURNAL_MODE
+              value: DELETE
+          ports:
+            - name: http
+              containerPort: 8005
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+      volumes:
+        # emptyDir: a quota do grupo08 só permite 2 PVCs (já usados pelo Order e pelo Payment).
+        # No arranque, se a base estiver vazia, o stock volta a ser carregado do data/stock.json;
+        # as reservas perdem-se se o pod reiniciar. Para voltar a um disco persistente, ver o PVC
+        # de exemplo do plano (nfs-csi, Prune=false) quando a docente aumentar a quota.
+        - name: data
+          emptyDir: {}
+---
+# Nome "inventory" no DNS do cluster (http://inventory:8005). O Order chama-o aqui; não é exposto pelo Gateway.
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory
+  namespace: grupo08
+  labels:
+    app: inventory
+spec:
+  selector:
+    app: inventory
+  ports:
+    - name: http
+      port: 8005
+      targetPort: http

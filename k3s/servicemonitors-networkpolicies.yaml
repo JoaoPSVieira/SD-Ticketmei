@@ -212,3 +212,45 @@ spec:
     # 2. Os outros pods do nosso namespace (ex.: Gateway -> Catalog/Order, Order -> Payment)
     - from:
         - podSelector: {}
+
+---
+# inventory
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: inventory
+  namespace: grupo08
+  labels:
+    release: kube-prometheus-stack-prometheus   # tem de bater com o serviceMonitorSelector do Prometheus
+spec:
+  selector:
+    matchLabels:
+      app: inventory                                  # escolhe o Service com esta label
+  endpoints:
+    - port: http                                # nome da porta no Service
+      path: /metrics
+      interval: 60s
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-inventory
+  namespace: grupo08
+spec:
+  podSelector:
+    matchLabels:
+      app: inventory
+  policyTypes:
+    - Ingress
+  ingress:
+    # 1. O Prometheus (namespace monitoring) lê o /metrics
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 8005
+    # 2. Os outros pods do nosso namespace (o Order chama o Inventory)
+    - from:
+        - podSelector: {}

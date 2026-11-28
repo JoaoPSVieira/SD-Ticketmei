@@ -145,10 +145,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "max(circuit_breaker_state)",
+          "expr": "max(circuit_breaker_state{namespace=\"grupo08\"})",
           "legendFormat": "Estado",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         }
       ],
       "title": "Estado atual do Circuit Breaker",
@@ -222,10 +223,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "max(payment_fault_error_rate)",
+          "expr": "max(payment_fault_error_rate{namespace=\"grupo08\"})",
           "legendFormat": "Error rate",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         }
       ],
       "title": "Payment: error_rate injetado",
@@ -297,10 +299,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "max(payment_fault_latency_seconds)",
+          "expr": "max(payment_fault_latency_seconds{namespace=\"grupo08\"})",
           "legendFormat": "Latency",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         }
       ],
       "title": "Payment: latency_seconds injetado",
@@ -368,10 +371,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum(increase(circuit_breaker_fallbacks_total[$__range]))",
+          "expr": "sum(increase(circuit_breaker_fallbacks_total{namespace=\"grupo08\"}[$__range]))",
           "legendFormat": "Fallbacks",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         }
       ],
       "title": "Fallbacks (total no intervalo)",
@@ -467,10 +471,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "max(circuit_breaker_state)",
+          "expr": "max(circuit_breaker_state{namespace=\"grupo08\"})",
           "legendFormat": "circuit_breaker_state (0=CLOSED, 1=OPEN, 2=HALF_OPEN)",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         }
       ],
       "title": "Estado do Circuit Breaker ao longo do tempo (0 / 1 / 2)",
@@ -564,10 +569,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum(rate(order_request_duration_seconds_bucket{endpoint=\"/orders\"}[30s])) by (le))",
+          "expr": "histogram_quantile(0.95, sum(rate(order_request_duration_seconds_bucket{namespace=\"grupo08\",endpoint=\"/orders\"}[$__rate_interval])) by (le))",
           "legendFormat": "p95 POST /orders",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         },
         {
           "datasource": {
@@ -575,10 +581,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.50, sum(rate(order_request_duration_seconds_bucket{endpoint=\"/orders\"}[30s])) by (le))",
+          "expr": "histogram_quantile(0.50, sum(rate(order_request_duration_seconds_bucket{namespace=\"grupo08\",endpoint=\"/orders\"}[$__rate_interval])) by (le))",
           "legendFormat": "p50 POST /orders",
           "range": true,
-          "refId": "B"
+          "refId": "B",
+          "interval": "1m"
         }
       ],
       "title": "Latência de POST /orders (p95 & p50)",
@@ -672,10 +679,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(payment_client_requests_total[30s])) by (status)",
+          "expr": "sum(rate(payment_client_requests_total{namespace=\"grupo08\"}[$__rate_interval])) by (status)",
           "legendFormat": "cliente -> Payment ({{status}})",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         },
         {
           "datasource": {
@@ -683,10 +691,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(circuit_breaker_fallbacks_total[30s]))",
+          "expr": "sum(rate(circuit_breaker_fallbacks_total{namespace=\"grupo08\"}[$__rate_interval]))",
           "legendFormat": "fallbacks (/s)",
           "range": true,
-          "refId": "B"
+          "refId": "B",
+          "interval": "1m"
         }
       ],
       "title": "Order -> Payment (payment_client_requests_total) vs Fallbacks (/s)",
@@ -780,10 +789,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(payment_requests_total[30s])) by (http_status)",
+          "expr": "sum(rate(payment_requests_total{namespace=\"grupo08\"}[$__rate_interval])) by (http_status)",
           "legendFormat": "Payment HTTP {{http_status}}",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         }
       ],
       "title": "Payment: respostas HTTP por código (/s)",
@@ -877,10 +887,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "max(payment_fault_error_rate)",
+          "expr": "max(payment_fault_error_rate{namespace=\"grupo08\"})",
           "legendFormat": "payment_fault_error_rate (0..1)",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         },
         {
           "datasource": {
@@ -888,10 +899,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "max(payment_fault_latency_seconds)",
+          "expr": "max(payment_fault_latency_seconds{namespace=\"grupo08\"})",
           "legendFormat": "payment_fault_latency_seconds (s)",
           "range": true,
-          "refId": "B"
+          "refId": "B",
+          "interval": "1m"
         }
       ],
       "title": "Falhas configuradas no Payment ao longo do tempo",
@@ -985,10 +997,11 @@
             "uid": "${DS_PROMETHEUS}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(order_requests_total[30s])) by (http_status)",
+          "expr": "sum(rate(order_requests_total{namespace=\"grupo08\"}[$__rate_interval])) by (http_status)",
           "legendFormat": "Order HTTP {{http_status}}",
           "range": true,
-          "refId": "A"
+          "refId": "A",
+          "interval": "1m"
         }
       ],
       "title": "Order: respostas HTTP por código (/s)",
